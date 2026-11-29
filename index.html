@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0f14" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="مساعدي" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<title>مساعدي — تطبيق AI</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121822; --panel2:#182131; --line:#24303f;
+    --text:#e9eff8; --muted:#93a3b9; --accent:#4f8cff; --accent2:#7b5cff;
+    --ok:#31c48d; --warn:#f5a524; --err:#f2555a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--text); background:
+      radial-gradient(1100px 520px at 85% -12%, #16233a 0%, transparent 62%),
+      radial-gradient(900px 500px at 10% 110%, #1a1730 0%, transparent 60%),
+      var(--bg);
+    font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Noto Naskh Arabic",system-ui,-apple-system,sans-serif;
+    display:flex; flex-direction:column; height:100dvh; overflow:hidden;
+  }
+  header{
+    display:flex; align-items:center; gap:10px; padding:12px 14px;
+    border-bottom:1px solid var(--line); background:rgba(11,15,20,.72);
+    backdrop-filter:blur(12px); position:relative; z-index:5; flex:none;
+  }
+  .logo{
+    width:34px;height:34px;border-radius:10px;flex:none;
+    background:linear-gradient(140deg,var(--accent),var(--accent2));
+    display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;
+    box-shadow:0 6px 18px rgba(79,140,255,.28);
+  }
+  .brand{display:flex;flex-direction:column;line-height:1.15}
+  .brand b{font-size:15.5px}
+  .brand span{font-size:11.5px;color:var(--muted)}
+  .spacer{flex:1}
+  .iconbtn{
+    border:1px solid var(--line); background:var(--panel); color:var(--text);
+    border-radius:10px; padding:7px 10px; font-size:13px; cursor:pointer;
+    font-family:inherit; transition:.15s;
+  }
+  .iconbtn:hover{border-color:#3a4a63; background:var(--panel2)}
+
+  main{flex:1 1 auto; min-height:0; overflow-y:auto; padding:18px 14px 8px; scroll-behavior:smooth}
+  .wrap{max-width:820px; margin:0 auto; display:flex; flex-direction:column; gap:14px}
+
+  .welcome{
+    border:1px solid var(--line); background:linear-gradient(180deg,#141c28,#111722);
+    border-radius:16px; padding:18px;
+  }
+  .welcome h1{font-size:19px; margin:0 0 6px}
+  .welcome p{margin:0 0 14px; color:var(--muted); font-size:13.5px; line-height:1.7}
+  .steps{display:grid; gap:9px; margin:0 0 14px}
+  .step{display:flex; gap:9px; align-items:flex-start; font-size:13px; color:#cfd9e6; line-height:1.6}
+  .step i{
+    flex:none; width:20px;height:20px;border-radius:6px;background:var(--panel2);
+    border:1px solid var(--line); display:grid;place-items:center;font-style:normal;
+    font-size:11.5px;color:var(--accent); margin-top:1px;
+  }
+  .welcome .cta{
+    display:inline-block; background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff; text-decoration:none; padding:9px 16px; border-radius:10px;
+    font-size:13.5px; font-weight:600; border:0; cursor:pointer; font-family:inherit;
+  }
+
+  .msg{display:flex; gap:9px; align-items:flex-start}
+  .msg.user{justify-content:flex-start}
+  .msg.bot{justify-content:flex-end}
+  .av{
+    width:28px;height:28px;border-radius:9px;flex:none;display:grid;place-items:center;
+    font-size:11.5px;font-weight:700;margin-top:2px;
+  }
+  .av.bot{background:linear-gradient(140deg,var(--accent),var(--accent2));color:#fff}
+  .av.user{background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+  .bubble{
+    max-width:min(100%,680px); padding:11px 14px; border-radius:14px;
+    font-size:14.5px; line-height:1.85; word-wrap:break-word; overflow-wrap:anywhere;
+  }
+  .msg.user .bubble{background:linear-gradient(160deg,#1d3a6b,#1a2c4d); border:1px solid #2b4a7d; border-top-right-radius:4px}
+  .msg.bot .bubble{background:var(--panel); border:1px solid var(--line); border-top-left-radius:4px}
+  .bubble p{margin:0 0 9px}
+  .bubble p:last-child{margin:0}
+  .bubble h4{margin:12px 0 6px; font-size:14.5px; color:#cfe0ff}
+  .bubble ul{margin:6px 0 9px; padding-inline-start:20px}
+  .bubble li{margin:3px 0}
+  .bubble code{background:#0d1420; border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:12.8px; direction:ltr; display:inline-block}
+  .bubble pre{
+    background:#0a1018; border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+    overflow-x:auto; direction:ltr; text-align:left; margin:8px 0;
+  }
+  .bubble pre code{background:none;border:0;padding:0;font-size:12.5px; line-height:1.6}
+  .meta{display:flex; gap:8px; margin-top:7px; opacity:.65; font-size:11px}
+  .meta button{background:none;border:0;color:var(--muted);cursor:pointer;font-family:inherit;font-size:11px;padding:0}
+  .meta button:hover{color:var(--text)}
+  .typing{display:inline-flex; gap:4px; align-items:center; height:18px}
+  .typing i{width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.35;animation:bl 1.1s infinite}
+  .typing i:nth-child(2){animation-delay:.18s}
+  .typing i:nth-child(3){animation-delay:.36s}
+  @keyframes bl{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+  .errbox{border:1px solid #5a2a2f; background:#2a1417; color:#ffc9cc; border-radius:12px; padding:10px 13px; font-size:13px; line-height:1.7}
+  .errbox b{color:#ff9ba1}
+
+  footer{
+    border-top:1px solid var(--line); background:rgba(11,15,20,.86);
+    backdrop-filter:blur(12px); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); flex:none;
+  }
+  .composer{max-width:820px; margin:0 auto}
+  .chips{display:flex; gap:7px; overflow-x:auto; padding-bottom:9px; scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none; border:1px solid var(--line); background:var(--panel); color:#c8d5e6;
+    border-radius:999px; padding:6px 12px; font-size:12.5px; cursor:pointer;
+    font-family:inherit; white-space:nowrap; transition:.15s;
+  }
+  .chip:hover{border-color:#3d5a86; color:#fff; background:var(--panel2)}
+  .pending{
+    display:none; align-items:center; gap:8px; margin-bottom:9px; padding:8px 11px;
+    border:1px solid #2b4a7d; background:#14233c; border-radius:10px; font-size:12.5px;
+  }
+  .pending.on{display:flex}
+  .pending .nm{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#cfe0ff}
+  .pending button{background:none;border:0;color:#ff9ba1;cursor:pointer;font-family:inherit;font-size:16px;line-height:1;padding:0 2px}
+  .box{
+    display:flex; align-items:flex-end; gap:8px; border:1px solid var(--line);
+    background:var(--panel); border-radius:14px; padding:7px 8px; transition:.15s;
+  }
+  .box:focus-within{border-color:#3d5a86; box-shadow:0 0 0 3px rgba(79,140,255,.10)}
+  textarea{
+    flex:1; resize:none; border:0; outline:0; background:none; color:var(--text);
+    font-family:inherit; font-size:14.5px; line-height:1.7; padding:7px 6px;
+    max-height:170px; min-height:26px;
+  }
+  textarea::placeholder{color:#6d7d93}
+  .send{
+    flex:none; border:0; border-radius:10px; padding:9px 15px; font-family:inherit;
+    font-size:13.5px; font-weight:600; color:#fff; cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+  }
+  .send:disabled{opacity:.45; cursor:default}
+  .attach{flex:none; border:1px solid var(--line); background:var(--panel2); color:var(--text); border-radius:10px; width:38px;height:38px; cursor:pointer; font-size:16px}
+  .stop{flex:none; border:1px solid #5a2a2f; background:#2a1417; color:#ffc9cc; border-radius:10px; padding:9px 13px; font-family:inherit; font-size:13px; cursor:pointer}
+  .hint{max-width:820px;margin:6px auto 3px;font-size:10.5px;color:#5d6c81;text-align:center}
+
+  .modal{
+    position:fixed; inset:0; background:rgba(4,7,11,.72); backdrop-filter:blur(4px);
+    display:none; align-items:center; justify-content:center; padding:16px; z-index:50;
+  }
+  .modal.on{display:flex}
+  .card{
+    width:100%; max-width:470px; background:#0f1620; border:1px solid var(--line);
+    border-radius:18px; padding:18px; max-height:90dvh; overflow:auto;
+  }
+  .card h2{font-size:16.5px; margin:0 0 4px}
+  .card .sub{color:var(--muted); font-size:12.5px; margin:0 0 14px; line-height:1.7}
+  .field{margin-bottom:12px}
+  .field label{display:block; font-size:12.5px; color:#b9c7d9; margin-bottom:6px}
+  .field input, .field select{
+    width:100%; background:#0a1119; border:1px solid var(--line); color:var(--text);
+    border-radius:10px; padding:10px 12px; font-family:inherit; font-size:13.5px; outline:0;
+  }
+  .field input:focus, .field select:focus{border-color:#3d5a86}
+  .row{display:flex; gap:8px; margin-top:14px}
+  .row .primary{
+    flex:1; border:0; border-radius:10px; padding:11px; font-family:inherit; font-size:13.5px;
+    font-weight:600; color:#fff; cursor:pointer; background:linear-gradient(135deg,var(--accent),var(--accent2));
+  }
+  .row .ghost{
+    flex:1; border:1px solid var(--line); border-radius:10px; padding:11px; font-family:inherit;
+    font-size:13.5px; color:var(--text); background:var(--panel2); cursor:pointer;
+  }
+  .note{font-size:11.5px; color:var(--muted); line-height:1.75; margin-top:12px}
+  .note a{color:var(--accent)}
+  .status{font-size:12.5px; margin-top:10px; line-height:1.6}
+  .status.ok{color:var(--ok)} .status.bad{color:#ff9ba1} .status.wait{color:var(--warn)}
+  .toast{
+    position:fixed; bottom:96px; right:50%; transform:translateX(50%) translateY(14px);
+    background:#16202e; border:1px solid var(--line); color:var(--text); padding:9px 16px;
+    border-radius:10px; font-size:13px; opacity:0; pointer-events:none; transition:.25s; z-index:60;
+  }
+  .toast.on{opacity:1; transform:translateX(50%) translateY(0)}
+  @media (max-width:520px){
+    .brand span{display:none}
+    .bubble{font-size:14px}
+    main{padding:14px 10px 6px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">AI</div>
+  <div class="brand">
+    <b>مساعدي</b>
+    <span>شات • تلخيص ملفات • مذاكرة • شغل</span>
+  </div>
+  <div class="spacer"></div>
+  <button class="iconbtn" id="btnInstall" style="display:none" title="ثبت التطبيق على الموبايل">تثبيت</button>
+  <button class="iconbtn" id="btnNew" title="محادثة جديدة">جديد</button>
+  <button class="iconbtn" id="btnSet" title="الإعدادات"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<main id="main">
+  <div class="wrap" id="wrap">
+    <div class="welcome" id="welcome">
+      <h1>أهلاً بيك، خلينا نظبط المفتاح الأول</h1>
+      <p>التطبيق ده بيشتغل بمفتاح مجاني من جوجل. مفيش دفع، ومفيش كارت. المفتاح بيتخزن على الجهاز اللي بتفتح منه بس، فلو فتحت اللينك من الموبايل هتلصقه هناك كمان مرة.</p>
+      <div class="steps">
+        <div class="step"><i>1</i><span>افتح <b>aistudio.google.com/apikey</b> من المتصفح بحساب جوجل بتاعك.</span></div>
+        <div class="step"><i>2</i><span>اضغط <b>Create API key</b> وانسخ المفتاح اللي هيظهر (بيبدأ بـ AIza...).</span></div>
+        <div class="step"><i>3</i><span>ارجع هنا، اضغط زر الإعدادات فوق، الصق المفتاح، واضغط حفظ.</span></div>
+      </div>
+      <button class="cta" id="btnOpenSet">افتح الإعدادات</button>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="composer">
+    <div class="chips" id="chips"></div>
+    <div class="pending" id="pending">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8fb4ff" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span class="nm" id="pendName"></span>
+      <button id="pendDel" title="شيل الملف">×</button>
+    </div>
+    <div class="box">
+      <button class="attach" id="btnAttach" title="ارفع ملف"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+      <textarea id="input" rows="1" placeholder="اكتب سؤالك... أو ارفع PDF / Word / PowerPoint واختار من الأزرار"></textarea>
+      <button class="send" id="btnSend">إرسال</button>
+      <button class="stop" id="btnStop" style="display:none">وقف</button>
+    </div>
+  </div>
+  <div class="hint">نسخة الويب • Enter يرسل • Shift+Enter سطر جديد • أقصى حجم ملف 12 ميجا</div>
+</footer>
+
+<input type="file" id="file" accept=".pdf,.docx,.pptx,.xlsx,.txt,.md,.csv,image/*" hidden />
+
+<div class="modal" id="modal">
+  <div class="card">
+    <h2>الإعدادات</h2>
+    <p class="sub">المفتاح والموديل بيتحفظوا على جهازك بس. مفيش حاجة بتتبعت لأي حد غير جوجل نفسها.</p>
+
+    <div class="field">
+      <label>مفتاح Gemini API</label>
+      <input type="password" id="keyInput" placeholder="AIza..." autocomplete="off" spellcheck="false" />
+    </div>
+
+    <div class="field">
+      <label>الموديل</label>
+      <select id="modelSel"></select>
+    </div>
+
+    <div class="row">
+      <button class="primary" id="btnSave">حفظ</button>
+      <button class="ghost" id="btnTest">اختبر المفتاح</button>
+    </div>
+    <div class="status" id="testStatus"></div>
+
+    <div class="note">
+      المفتاح المجاني من <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.<br />
+      ملاحظة مهمة: النسخة المجانية جوجل ممكن تستخدم الملفات والرسايل لتحسين خدماتها، فمتستخدمش التطبيق ده في ملفات شخصية أو شغل حساس.
+    </div>
+
+    <div class="row">
+      <button class="ghost" id="btnClose">إغلاق</button>
+      <button class="ghost" id="btnClear" style="color:#ff9ba1">امسح المحادثة</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var MODELS = [
+    { id:"gemini-3.5-flash-lite", name:"Gemini 3.5 Flash-Lite — سريع (مُفضّل)" },
+    { id:"gemini-4-hydrogen",     name:"Gemini 4 Hydrogen — أذكى، حد أقل" },
+    { id:"gemini-3.1-flash-lite", name:"Gemini 3.1 Flash-Lite — بديل" }
+  ];
+
+  var SYS = [
+    "أنت \"مساعدي\"، مساعد ذكي بيتكلم مصري بسيط ومحترم.",
+    "بتساعد الطالب محمد في المذاكرة والشغل: تلخيص ملفات، شرح، أسئلة امتحان، فلاش كاردز، إيميلات، ملخصات اجتماعات، ترجمة.",
+    "قواعد:",
+    "- رد بالعربي المصري البسيط، إلا لو المستخدم كتب بإنجليزي أو طلب ترجمة.",
+    "- خلي الردود مرتبة ومختصرة. استخدم عناوين صغيرة ونقط، ومش حشو.",
+    "- لو فيه ملف مرفق، اعتمد عليه هو أساسًا ومتخترعش حاجات مش موجودة فيه. لو حاجة مش واضحة في الملف، قول كده.",
+    "- في أسئلة الامتحان: حط الإجابات في الآخر تحت عنوان \"الإجابات\".",
+    "- في الفلاش كاردز: اعملها جدول فيه عمودين: السؤال / الجواب.",
+    "- لو الطلب ناقص معلومة مهمة، اسأل سؤال واحد قصير قبل ما تكمّل."
+  ].join("\n");
+
+  var $ = function(id){ return document.getElementById(id); };
+  var wrap = $("wrap"), main = $("main"), input = $("input"), chipsEl = $("chips");
+  var modal = $("modal"), keyInput = $("keyInput"), modelSel = $("modelSel");
+  var btnSend = $("btnSend"), btnStop = $("btnStop"), btnAttach = $("btnAttach");
+  var pendingEl = $("pending"), pendName = $("pendName"), toastEl = $("toast");
+  var testStatus = $("testStatus");
+
+  var MAX_INLINE = 12 * 1024 * 1024;
+
+  var state = {
+    key: localStorage.getItem("ai_key") || "",
+    model: localStorage.getItem("ai_model") || "gemini-3.5-flash-lite",
+    history: [],
+    pending: null,     // {name, mime, data, size}
+    busy: false,
+    controller: null,
+    started: false
+  };
+
+  /* ---------- helpers ---------- */
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c];
+    });
+  }
+
+  function md(src){
+    var parts = esc(src).split("```");
+    var out = "";
+    for (var i = 0; i < parts.length; i++){
+      if (i % 2 === 1){
+        var block = parts[i].replace(/^\n+|\n+$/g, "");
+        var lines = block.split("\n");
+        if (lines.length && /^[a-zA-Z0-9+#._-]{1,14}$/.test(lines[0].trim())) lines.shift();
+        out += "<pre><code>" + lines.join("\n") + "</code></pre>";
+      } else {
+        var t = parts[i]
+          .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+          .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+          .replace(/^\s*#{1,6}\s*(.+)$/gm, "<h4>$1</h4>")
+          .replace(/^\s*[-*•]\s+(.+)$/gm, "<li>$1</li>")
+          .replace(/^\s*(\d+)[.)]\s+(.+)$/gm, "<li>$2</li>");
+        t = t.replace(/(?:<li>[\s\S]*?<\/li>\s*)+/g, function(m){ return "<ul>" + m.replace(/\n+/g, "") + "</ul>"; });
+        t = t.replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>");
+        out += "<p>" + t + "</p>";
+      }
+    }
+    return out;
+  }
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("on");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ toastEl.classList.remove("on"); }, 2600);
+  }
+
+  function scrollDown(){
+    requestAnimationFrame(function(){ main.scrollTop = main.scrollHeight; });
+  }
+
+  /* ---------- rendering ---------- */
+
+  function bubble(role){
+    var m = document.createElement("div");
+    m.className = "msg " + role;
+    var av = document.createElement("div");
+    av.className = "av " + role;
+    av.textContent = role === "bot" ? "AI" : "أنا";
+    var b = document.createElement("div");
+    b.className = "bubble";
+    if (role === "bot") { m.appendChild(b); m.appendChild(av); }
+    else { m.appendChild(av); m.appendChild(b); }
+    wrap.appendChild(m);
+    scrollDown();
+    return b;
+  }
+
+  function addUser(text){
+    var b = bubble("user");
+    b.innerHTML = md(text);
+  }
+
+  function addBot(){
+    var b = bubble("bot");
+    b.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    return b;
+  }
+
+  function addError(bubbleEl, title, detail, tech){
+    bubbleEl.innerHTML = '<div class="errbox"><b>' + esc(title) + '</b>' +
+      (detail ? '<br>' + esc(detail).replace(/\n/g, '<br>') : "") + '</div>';
+    if (tech){
+      var btn = document.createElement("button");
+      btn.textContent = "انسخ تفاصيل الخطأ";
+      btn.style.cssText = "margin-top:8px;background:none;border:0;color:#ff9ba1;font-family:inherit;font-size:11.5px;cursor:pointer;padding:0;text-decoration:underline";
+      btn.onclick = function(){
+        var txt = title + " | " + (detail || "") + " | " + tech;
+        navigator.clipboard.writeText(txt).then(function(){ toast("اتنسخ، ابعته لمحمد"); },
+          function(){ toast("مقدرتش أنسخ"); });
+      };
+      bubbleEl.appendChild(btn);
+    }
+    scrollDown();
+  }
+
+  function addMeta(bubbleEl, text){
+    var meta = document.createElement("div");
+    meta.className = "meta";
+    var btn = document.createElement("button");
+    btn.textContent = "نسخ";
+    btn.onclick = function(){
+      navigator.clipboard.writeText(text).then(function(){ toast("اتنسخ"); },
+        function(){ toast("مقدرتش أنسخ"); });
+    };
+    meta.appendChild(btn);
+    bubbleEl.appendChild(meta);
+  }
+
+  /* ---------- chips ---------- */
+
+  var CHAT_CHIPS = [
+    { t:"اشرحلي فكرة صعبة", p:"اشرحلي فكرة صعبة بطريقة بسيطة بمثال من الحياة." },
+    { t:"اكتب إيميل شغل", p:"ساعدني أكتب إيميل شغل محترم ومختصر. اسألني الأول عن موضوعه ولمين." },
+    { t:"لخص اجتماع", p:"هبعتلك ملاحظات اجتماع، لخصها في: القرارات، المهام، والمطلوب من كل واحد." },
+    { t:"ترجم", p:"ترجم النص اللي هبعتهولي، وخلي الترجمة طبيعية مش حرفية." },
+    { t:"خطة مذاكرة", p:"اعملي خطة مذاكرة أسبوعية واقعية. اسألني الأول عن المواد والوقت المتاح." }
+  ];
+
+  var FILE_CHIPS = [
+    { t:"ملخص سريع", p:"لخص الملف ده بالعربي في نقاط واضحة، واذكر أهم 5 أفكار." },
+    { t:"أهم النقاط", p:"استخرج من الملف أهم النقاط اللي ممكن تيجي في الامتحان، مرتبة." },
+    { t:"أسئلة امتحان", p:"اعمل من الملف 10 أسئلة امتحان متدرجة الصعوبة، والإجابات في الآخر." },
+    { t:"فلاش كاردز", p:"اعمل من الملف فلاش كاردز في جدول: السؤال / الجواب. خليها 15 كارت." },
+    { t:"اشرح ببساطة", p:"اشرح محتوى الملف كأني مش فاهم حاجة، بمثال بسيط من الحياة." }
+  ];
+
+  function renderChips(){
+    chipsEl.innerHTML = "";
+    var list = state.pending ? FILE_CHIPS : CHAT_CHIPS;
+    list.forEach(function(c){
+      var b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = c.t;
+      b.onclick = function(){ send(c.p); };
+      chipsEl.appendChild(b);
+    });
+    if (state.pending){
+      var b2 = document.createElement("button");
+      b2.className = "chip";
+      b2.textContent = "من غير الملف";
+      b2.onclick = function(){ clearPending(); };
+      chipsEl.appendChild(b2);
+    }
+  }
+
+  /* ---------- pending file ---------- */
+
+  var MIME_BY_EXT = {
+    pdf:"application/pdf",
+    docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    txt:"text/plain", md:"text/plain", csv:"text/csv",
+    png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg", webp:"image/webp"
+  };
+
+  function clearPending(){
+    state.pending = null;
+    pendingEl.classList.remove("on");
+    pendName.textContent = "";
+    renderChips();
+  }
+
+  function handleFile(file){
+    if (!file) return;
+    if (file.size > MAX_INLINE){
+      toast("الملف أكبر من 12 ميجا. صغّره أو قسمه الأول.");
+      return;
+    }
+    var ext = (file.name.split(".").pop() || "").toLowerCase();
+    var mime = file.type || MIME_BY_EXT[ext] || "";
+    if (!mime || (!/^(application\/pdf|application\/vnd\.|text\/|image\/)/.test(mime))){
+      toast("نوع الملف ده مش مدعوم في النسخة دي.");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(){
+      var res = String(reader.result);
+      var b64 = res.indexOf(",") >= 0 ? res.split(",")[1] : res;
+      state.pending = { name:file.name, mime:mime, data:b64, size:file.size };
+      pendName.textContent = file.name + " • " + (file.size / 1048576).toFixed(1) + " ميجا";
+      pendingEl.classList.add("on");
+      renderChips();
+      toast("الملف اتضاف. اختار من الأزرار فوق أو اكتب سؤالك.");
+    };
+    reader.onerror = function(){ toast("مقدرتش أقرا الملف."); };
+    reader.readAsDataURL(file);
+  }
+
+  /* ---------- API ---------- */
+
+  function apiUrl(action){
+    return "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(state.model) + ":" + action;
+  }
+
+  function requestBody(history){
+    return JSON.stringify({
+      contents: history,
+      systemInstruction: { parts: [ { text: SYS } ] },
+      generationConfig: { temperature: 0.7 }
+    });
+  }
+
+  function friendlyError(status, payload){
+    var msg = (payload && payload.error && payload.error.message) || "";
+    if (status === 400 && /API key not valid/i.test(msg))
+      return ["المفتاح غلط أو مش شغال.", "روح للإعدادات واتأكد إنك لصقت المفتاح كامل من aistudio.google.com/apikey"];
+    if (status === 403)
+      return ["المفتاح مش مسموح له يستخدم الموديل ده.", "جرّب تغيّر الموديل من الإعدادات، أو اعمل مفتاح جديد."];
+    if (status === 429)
+      return ["وصلت لحد الاستخدام المجاني دلوقتي.", "استنى دقيقة وجرب تاني، أو غيّر الموديل من الإعدادات. الحد بيرجع تاني بعد شوية."];
+    if (status === 404)
+      return ["الموديل ده مش متاح على مفتاحك.", "من الإعدادات اختار Gemini 3.5 Flash-Lite."];
+    if (status === 400 && /exceeds the maximum|payload size|too large|size limit/i.test(msg))
+      return ["الملف كبير على النسخة دي.", "صغّر الملف أو قسمه لأجزاء أصغر وجرب تاني."];
+    if (status >= 500)
+      return ["سيرفر جوجل مش متاح دلوقتي.", "جرب تاني بعد شوية."];
+    return ["حصل خطأ (" + status + ").", msg || "جرب تاني."];
+  }
+
+  function readMeta(obj){
+    var meta = {};
+    try {
+      var c = obj.candidates && obj.candidates[0];
+      if (c){ meta.finishReason = c.finishReason || ""; meta.finishMessage = c.finishMessage || ""; }
+      if (obj.promptFeedback && obj.promptFeedback.blockReason) meta.blockReason = obj.promptFeedback.blockReason;
+      if (obj.promptFeedback && obj.promptFeedback.blockReasonMessage) meta.blockReasonMessage = obj.promptFeedback.blockReasonMessage;
+    } catch (e) {}
+    return meta;
+  }
+
+  function extractText(obj){
+    try {
+      var c = obj.candidates && obj.candidates[0];
+      if (!c || !c.content || !c.content.parts) return "";
+      var out = "";
+      for (var i = 0; i < c.content.parts.length; i++){
+        var p = c.content.parts[i];
+        if (p && typeof p.text === "string" && p.thought !== true) out += p.text;
+      }
+      return out;
+    } catch (e) { return ""; }
+  }
+
+  function httpError(res, payload){
+    var fe = friendlyError(res.status, payload);
+    var err = new Error(fe[0]);
+    err.friendly = fe;
+    return err;
+  }
+
+  function absorbJson(text){
+    try {
+      var j = JSON.parse(text);
+      var arr = Object.prototype.toString.call(j) === "[object Array]" ? j : [j];
+      var out = "", meta = {};
+      for (var i = 0; i < arr.length; i++){
+        out += extractText(arr[i]);
+        var m = readMeta(arr[i]);
+        if (m.finishReason || m.blockReason) meta = m;
+      }
+      return { text: out, meta: meta };
+    } catch (e) { return null; }
+  }
+
+  async function callStream(history, onDelta){
+    state.controller = new AbortController();
+    var res = await fetch(apiUrl("streamGenerateContent") + "?alt=sse", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": state.key },
+      body: requestBody(history),
+      signal: state.controller.signal
+    });
+
+    if (!res.ok){
+      var payload = null;
+      try { payload = await res.json(); } catch (e) {}
+      throw httpError(res, payload);
+    }
+
+    var raw = "", full = "", meta = {}, buf = "";
+
+    if (res.body && res.body.getReader){
+      var reader = res.body.getReader();
+      var dec = new TextDecoder("utf-8");
+      while (true){
+        var step = await reader.read();
+        if (step.done) break;
+        var chunk = dec.decode(step.value, { stream: true }).replace(/\r/g, "");
+        raw += chunk;
+        buf += chunk;
+        var idx;
+        while ((idx = buf.indexOf("\n\n")) >= 0){
+          var block = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          var lines = block.split("\n");
+          for (var i = 0; i < lines.length; i++){
+            var line = lines[i].trim();
+            if (line.indexOf("data:") !== 0) continue;
+            var json = line.slice(5).trim();
+            if (!json || json === "[DONE]") continue;
+            var obj = null;
+            try { obj = JSON.parse(json); } catch (e) { continue; }
+            var objs = Object.prototype.toString.call(obj) === "[object Array]" ? obj : [obj];
+            for (var k = 0; k < objs.length; k++){
+              var m = readMeta(objs[k]);
+              if (m.finishReason || m.blockReason) meta = m;
+              var piece = extractText(objs[k]);
+              if (piece){ full += piece; onDelta(piece); }
+            }
+          }
+        }
+      }
+    } else {
+      raw = await res.text();
+    }
+
+    // Some responses come back as plain JSON instead of SSE events.
+    if (!full.trim() && raw.trim()){
+      var whole = absorbJson(raw.replace(/^data:\s*/gm, "").trim());
+      if (whole && whole.text.trim()){
+        full = whole.text;
+        onDelta(whole.text);
+        if (whole.meta.finishReason || whole.meta.blockReason) meta = whole.meta;
+      }
+    }
+
+    return { text: full, meta: meta, raw: raw.slice(0, 400) };
+  }
+
+  async function callOnce(history, maxTokens){
+    var gen = { temperature: 0.7 };
+    if (maxTokens) gen.maxOutputTokens = maxTokens;
+    var body = JSON.stringify({
+      contents: history,
+      systemInstruction: { parts: [ { text: SYS } ] },
+      generationConfig: gen
+    });
+    var res = await fetch(apiUrl("generateContent"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": state.key },
+      body: body
+    });
+    if (!res.ok){
+      var payload = null;
+      try { payload = await res.json(); } catch (e) {}
+      throw httpError(res, payload);
+    }
+    var j = await res.json();
+    return { text: extractText(j), meta: readMeta(j), raw: JSON.stringify(j).slice(0, 400) };
+  }
+
+  function emptyDetail(meta){
+    var bits = [];
+    if (meta.blockReason) bits.push("blockReason: " + meta.blockReason);
+    if (meta.finishReason) bits.push("finishReason: " + meta.finishReason);
+    if (meta.finishMessage) bits.push(meta.finishMessage);
+    bits.push("model: " + state.model);
+    return bits.join(" • ");
+  }
+
+  function emptyHint(meta){
+    if (meta.blockReason || meta.finishReason === "SAFETY" || meta.finishReason === "PROHIBITED_CONTENT")
+      return "جوجل رفضت الرد لأسباب أمان. جرّب تصيغ السؤال بطريقة تانية.";
+    if (meta.finishReason === "MAX_TOKENS")
+      return "الموديل صرف حد الرد كله في التفكير. جرّب تغيّر الموديل لـ Gemini 3.5 Flash-Lite، أو ابعت ملف أصغر.";
+    if (meta.finishReason === "RECITATION")
+      return "الرد اتوقف لأن فيه نص منقول من مصدر. جرّب تسأل بصيغة تانية.";
+    return "جرّب تغيّر الموديل من الإعدادات أو تعيد السؤال.";
+  }
+
+  /* ---------- send ---------- */
+
+  function setBusy(on){
+    state.busy = on;
+    btnSend.style.display = on ? "none" : "inline-block";
+    btnStop.style.display = on ? "inline-block" : "none";
+  }
+
+  async function send(text, useFile){
+    text = (text || "").trim();
+    var file = useFile === false ? null : state.pending;
+    if (!text && !file) return;
+    if (!state.key){ openSettings(); toast("لازم تحط المفتاح الأول"); return; }
+    if (state.busy) return;
+
+    if (!state.started){ var w0 = $("welcome"); if (w0) w0.style.display = "none"; state.started = true; }
+
+    var parts = [];
+    if (file) parts.push({ inline_data: { mime_type: file.mime, data: file.data } });
+    if (text) parts.push({ text: text });
+    if (!parts.length) return;
+
+    addUser(text || ("حلّل الملف: " + (file ? file.name : "")));
+    state.history.push({ role: "user", parts: parts });
+    clearPending();
+    input.value = "";
+    input.style.height = "auto";
+
+    var b = addBot();
+    var acc = "";
+    var started = false;
+    function paint(piece){
+      if (!started){ b.innerHTML = ""; started = true; }
+      acc += piece;
+      b.innerHTML = md(acc);
+      scrollDown();
+    }
+
+    setBusy(true);
+    var result = null, failure = null, aborted = false;
+
+    try {
+      result = await callStream(state.history, paint);
+    } catch (e) {
+      if (e && e.name === "AbortError") aborted = true;
+      else if (e && e.friendly) failure = e.friendly;
+      else failure = ["مفيش اتصال بالسيرفر.", "اتأكد إن فيه إنترنت، وإن المفتاح صح، وجرب تاني."];
+    }
+
+    if (!aborted && !failure && (!result || !result.text.trim())){
+      try {
+        var r2 = await callOnce(state.history);
+        if (!r2.text.trim() && r2.meta.finishReason === "MAX_TOKENS"){
+          r2 = await callOnce(state.history, 16384);
+        }
+        if (r2.text.trim()){
+          result = r2;
+          paint(r2.text);
+        } else {
+          var m = (r2.meta && (r2.meta.finishReason || r2.meta.blockReason)) ? r2.meta : ((result && result.meta) || {});
+          failure = ["الرد رجع فاضي.", emptyHint(m) + "\n" + emptyDetail(m)];
+          failure.tech = ((r2 && r2.raw) || (result && result.raw) || "").slice(0, 300);
+        }
+      } catch (e2) {
+        if (e2 && e2.friendly) failure = e2.friendly;
+        else failure = ["مفيش اتصال بالسيرفر.", "اتأكد إن فيه إنترنت، وجرب تاني."];
+      }
+    }
+
+    setBusy(false);
+    state.controller = null;
+
+    if (aborted){
+      if (acc.trim()){
+        b.innerHTML = md(acc);
+        addMeta(b, acc);
+        state.history.push({ role: "model", parts: [ { text: acc } ] });
+      } else {
+        if (b.parentNode) b.parentNode.removeChild(b);
+        state.history.pop();
+        toast("اتوقف");
+      }
+      scrollDown();
+      return;
+    }
+
+    if (failure){
+      addError(b, failure[0], failure[1], failure.tech);
+      state.history.pop();
+      scrollDown();
+      return;
+    }
+
+    var finalText = ((result && result.text) || "").trim();
+    if (!finalText){
+      addError(b, "الرد رجع فاضي.", emptyHint({}) + "\n" + emptyDetail({}));
+      state.history.pop();
+    } else {
+      b.innerHTML = md(finalText);
+      addMeta(b, finalText);
+      state.history.push({ role: "model", parts: [ { text: finalText } ] });
+    }
+    scrollDown();
+  }
+
+  /* ---------- settings ---------- */
+
+  function openSettings(){
+    keyInput.value = state.key;
+    modelSel.value = state.model;
+    testStatus.textContent = "";
+    testStatus.className = "status";
+    modal.classList.add("on");
+  }
+
+  function closeSettings(){ modal.classList.remove("on"); }
+
+  function saveSettings(){
+    var k = keyInput.value.trim();
+    state.key = k;
+    state.model = modelSel.value;
+    localStorage.setItem("ai_key", k);
+    localStorage.setItem("ai_model", state.model);
+    toast("اتحفظ");
+    closeSettings();
+  }
+
+  async function testKey(){
+    var k = keyInput.value.trim();
+    if (!k){ testStatus.className = "status bad"; testStatus.textContent = "الصق المفتاح الأول."; return; }
+    testStatus.className = "status wait";
+    testStatus.textContent = "بجرب...";
+    try {
+      var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" +
+        encodeURIComponent(modelSel.value) + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": k },
+        body: JSON.stringify({ contents: [ { role:"user", parts:[ { text:"قول كلمة: جاهز" } ] } ] })
+      });
+      if (res.ok){
+        var j = await res.json();
+        var t = extractText(j);
+        testStatus.className = "status ok";
+        testStatus.textContent = "شغال ✅ " + (t ? "(" + t.slice(0, 40) + ")" : "");
+      } else {
+        var p = null;
+        try { p = await res.json(); } catch (e) {}
+        var fe = friendlyError(res.status, p);
+        testStatus.className = "status bad";
+        testStatus.textContent = fe[0] + " " + fe[1];
+      }
+    } catch (e) {
+      testStatus.className = "status bad";
+      testStatus.textContent = "مفيش اتصال بالإنترنت.";
+    }
+  }
+
+  /* ---------- wiring ---------- */
+
+  MODELS.forEach(function(m){
+    var o = document.createElement("option");
+    o.value = m.id; o.textContent = m.name;
+    modelSel.appendChild(o);
+  });
+
+  $("btnSet").onclick = openSettings;
+  $("btnOpenSet").onclick = openSettings;
+  $("btnClose").onclick = closeSettings;
+  $("btnSave").onclick = saveSettings;
+  $("btnTest").onclick = testKey;
+  modal.addEventListener("click", function(e){ if (e.target === modal) closeSettings(); });
+
+  $("btnClear").onclick = function(){
+    state.history = [];
+    state.started = false;
+    wrap.innerHTML = "";
+    var w = document.createElement("div");
+    w.className = "welcome";
+    w.id = "welcome";
+    w.innerHTML = '<h1>محادثة جديدة</h1><p>ارفع ملف أو اكتب سؤالك وابدأ. كل حاجة بتبدأ من الأول.</p>';
+    wrap.appendChild(w);
+    closeSettings();
+    renderChips();
+  };
+
+  btnAttach.onclick = function(){ $("file").click(); };
+  $("file").onchange = function(e){
+    var f = e.target.files && e.target.files[0];
+    handleFile(f);
+    e.target.value = "";
+  };
+  $("pendDel").onclick = clearPending;
+
+  btnSend.onclick = function(){ send(input.value); };
+  btnStop.onclick = function(){ if (state.controller) state.controller.abort(); };
+
+  input.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && !e.shiftKey){
+      e.preventDefault();
+      send(input.value);
+    }
+  });
+
+  input.addEventListener("input", function(){
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 170) + "px";
+  });
+
+  // drag & drop
+  ["dragover","drop"].forEach(function(ev){
+    document.addEventListener(ev, function(e){ e.preventDefault(); });
+  });
+  document.addEventListener("drop", function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+
+  // install (PWA)
+  var installEvent = null;
+  var btnInstall = $("btnInstall");
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    installEvent = e;
+    btnInstall.style.display = "inline-block";
+  });
+  btnInstall.onclick = function(){
+    if (!installEvent){ toast("من قائمة المتصفح اختار: إضافة إلى الشاشة الرئيسية"); return; }
+    installEvent.prompt();
+    installEvent.userChoice.then(function(){ installEvent = null; btnInstall.style.display = "none"; });
+  };
+  window.addEventListener("appinstalled", function(){
+    installEvent = null;
+    btnInstall.style.display = "none";
+    toast("اتثبت على جهازك");
+  });
+
+  if ("serviceWorker" in navigator && location.protocol === "https:"){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+
+  // boot
+  if (!state.key){
+    // welcome card already visible
+  } else {
+    $("welcome").style.display = "none";
+    state.started = true;
+  }
+  renderChips();
+})();
+</script>
+</body>
+</html>
