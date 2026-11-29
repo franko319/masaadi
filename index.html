@@ -4,12 +4,6 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0b0f14" />
-<meta name="mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="مساعدي" />
-<link rel="manifest" href="manifest.webmanifest" />
-<link rel="icon" href="icon.svg" type="image/svg+xml" />
 <title>مساعدي — تطبيق AI</title>
 <style>
   :root{
@@ -202,7 +196,6 @@
     <span>شات • تلخيص ملفات • مذاكرة • شغل</span>
   </div>
   <div class="spacer"></div>
-  <button class="iconbtn" id="btnInstall" style="display:none" title="ثبت التطبيق على الموبايل">تثبيت</button>
   <button class="iconbtn" id="btnNew" title="محادثة جديدة">جديد</button>
   <button class="iconbtn" id="btnSet" title="الإعدادات"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
@@ -211,7 +204,7 @@
   <div class="wrap" id="wrap">
     <div class="welcome" id="welcome">
       <h1>أهلاً بيك، خلينا نظبط المفتاح الأول</h1>
-      <p>التطبيق ده بيشتغل بمفتاح مجاني من جوجل. مفيش دفع، ومفيش كارت. المفتاح بيتخزن على الجهاز اللي بتفتح منه بس، فلو فتحت اللينك من الموبايل هتلصقه هناك كمان مرة.</p>
+      <p>التطبيق ده بيشتغل بمفتاح مجاني من جوجل. مفيش دفع، ومفيش كارت. المفتاح بيتخزن على جهازك بس.</p>
       <div class="steps">
         <div class="step"><i>1</i><span>افتح <b>aistudio.google.com/apikey</b> من المتصفح بحساب جوجل بتاعك.</span></div>
         <div class="step"><i>2</i><span>اضغط <b>Create API key</b> وانسخ المفتاح اللي هيظهر (بيبدأ بـ AIza...).</span></div>
@@ -236,7 +229,7 @@
       <button class="stop" id="btnStop" style="display:none">وقف</button>
     </div>
   </div>
-  <div class="hint">نسخة الويب • Enter يرسل • Shift+Enter سطر جديد • أقصى حجم ملف 12 ميجا</div>
+  <div class="hint">نسخة 2 • Enter يرسل • Shift+Enter سطر جديد • أقصى حجم ملف 12 ميجا</div>
 </footer>
 
 <input type="file" id="file" accept=".pdf,.docx,.pptx,.xlsx,.txt,.md,.csv,image/*" hidden />
@@ -244,10 +237,15 @@
 <div class="modal" id="modal">
   <div class="card">
     <h2>الإعدادات</h2>
-    <p class="sub">المفتاح والموديل بيتحفظوا على جهازك بس. مفيش حاجة بتتبعت لأي حد غير جوجل نفسها.</p>
+    <p class="sub">لو معاك <b>كود الدخول</b> حطه وخلاص، مش محتاج مفتاح. لو مش معاك، حط مفتاح Gemini بتاعك. الاتنين بيتحفظوا على جهازك بس.</p>
 
     <div class="field">
-      <label>مفتاح Gemini API</label>
+      <label>كود الدخول (النسخة المشتركة)</label>
+      <input type="password" id="codeInput" placeholder="كود الدخول" autocomplete="off" spellcheck="false" />
+    </div>
+
+    <div class="field">
+      <label>مفتاح Gemini API (اختياري لو معاك كود)</label>
       <input type="password" id="keyInput" placeholder="AIza..." autocomplete="off" spellcheck="false" />
     </div>
 
@@ -300,7 +298,7 @@
 
   var $ = function(id){ return document.getElementById(id); };
   var wrap = $("wrap"), main = $("main"), input = $("input"), chipsEl = $("chips");
-  var modal = $("modal"), keyInput = $("keyInput"), modelSel = $("modelSel");
+  var modal = $("modal"), keyInput = $("keyInput"), codeInput = $("codeInput"), modelSel = $("modelSel");
   var btnSend = $("btnSend"), btnStop = $("btnStop"), btnAttach = $("btnAttach");
   var pendingEl = $("pending"), pendName = $("pendName"), toastEl = $("toast");
   var testStatus = $("testStatus");
@@ -309,6 +307,7 @@
 
   var state = {
     key: localStorage.getItem("ai_key") || "",
+    code: localStorage.getItem("ai_code") || "",
     model: localStorage.getItem("ai_model") || "gemini-3.5-flash-lite",
     history: [],
     pending: null,     // {name, mime, data, size}
@@ -501,7 +500,20 @@
 
   /* ---------- API ---------- */
 
+  var PROXY = "https://masaadi-api.frankohack52.workers.dev";
+
+  function proxyOn(){ return !!(state.code && state.code.trim()); }
+
+  function hasCreds(){ return proxyOn() || !!state.key; }
+
+  function authHeaders(){
+    return proxyOn()
+      ? { "Content-Type": "application/json", "x-app-code": state.code.trim() }
+      : { "Content-Type": "application/json", "x-goog-api-key": state.key };
+  }
+
   function apiUrl(action){
+    if (proxyOn()) return PROXY + "/api/generate?model=" + encodeURIComponent(state.model);
     return "https://generativelanguage.googleapis.com/v1beta/models/" +
       encodeURIComponent(state.model) + ":" + action;
   }
@@ -578,9 +590,9 @@
 
   async function callStream(history, onDelta){
     state.controller = new AbortController();
-    var res = await fetch(apiUrl("streamGenerateContent") + "?alt=sse", {
+    var res = await fetch(apiUrl("streamGenerateContent") + (proxyOn() ? "" : "?alt=sse"), {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": state.key },
+      headers: authHeaders(),
       body: requestBody(history),
       signal: state.controller.signal
     });
@@ -651,13 +663,18 @@
     });
     var res = await fetch(apiUrl("generateContent"), {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": state.key },
+      headers: authHeaders(),
       body: body
     });
     if (!res.ok){
       var payload = null;
       try { payload = await res.json(); } catch (e) {}
       throw httpError(res, payload);
+    }
+    if (proxyOn()){
+      var ptxt = await res.text();
+      var pwhole = absorbJson(ptxt.replace(/^data:\s*/gm, "").trim());
+      return { text: pwhole ? pwhole.text : "", meta: pwhole ? pwhole.meta : {}, raw: ptxt.slice(0, 400) };
     }
     var j = await res.json();
     return { text: extractText(j), meta: readMeta(j), raw: JSON.stringify(j).slice(0, 400) };
@@ -694,7 +711,7 @@
     text = (text || "").trim();
     var file = useFile === false ? null : state.pending;
     if (!text && !file) return;
-    if (!state.key){ openSettings(); toast("لازم تحط المفتاح الأول"); return; }
+    if (!hasCreds()){ openSettings(); toast("لازم تحط كود الدخول أو المفتاح الأول"); return; }
     if (state.busy) return;
 
     if (!state.started){ var w0 = $("welcome"); if (w0) w0.style.display = "none"; state.started = true; }
@@ -791,6 +808,7 @@
 
   function openSettings(){
     keyInput.value = state.key;
+    if (codeInput) codeInput.value = state.code;
     modelSel.value = state.model;
     testStatus.textContent = "";
     testStatus.className = "status";
@@ -802,8 +820,10 @@
   function saveSettings(){
     var k = keyInput.value.trim();
     state.key = k;
+    state.code = codeInput ? codeInput.value.trim() : "";
     state.model = modelSel.value;
     localStorage.setItem("ai_key", k);
+    localStorage.setItem("ai_code", state.code);
     localStorage.setItem("ai_model", state.model);
     toast("اتحفظ");
     closeSettings();
@@ -811,9 +831,31 @@
 
   async function testKey(){
     var k = keyInput.value.trim();
-    if (!k){ testStatus.className = "status bad"; testStatus.textContent = "الصق المفتاح الأول."; return; }
+    var c = codeInput ? codeInput.value.trim() : "";
+    if (!k && !c){ testStatus.className = "status bad"; testStatus.textContent = "حط كود الدخول أو المفتاح الأول."; return; }
     testStatus.className = "status wait";
     testStatus.textContent = "بجرب...";
+    if (c){
+      try {
+        var pres = await fetch(PROXY + "/api/ping", { headers: { "x-app-code": c } });
+        var pj = null;
+        try { pj = await pres.json(); } catch (e) {}
+        if (pres.ok && pj && pj.ok){
+          testStatus.className = "status ok";
+          testStatus.textContent = "كود الدخول شغال ✅";
+        } else if (pres.status === 401){
+          testStatus.className = "status bad";
+          testStatus.textContent = "كود الدخول غلط. اتأكد منه وجرب تاني.";
+        } else {
+          testStatus.className = "status bad";
+          testStatus.textContent = "السيرفر مش راضي (" + pres.status + "). جرب تاني بعد شوية.";
+        }
+      } catch (e) {
+        testStatus.className = "status bad";
+        testStatus.textContent = "مفيش اتصال بالسيرفر.";
+      }
+      return;
+    }
     try {
       var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" +
         encodeURIComponent(modelSel.value) + ":generateContent", {
@@ -899,33 +941,8 @@
     if (f) handleFile(f);
   });
 
-  // install (PWA)
-  var installEvent = null;
-  var btnInstall = $("btnInstall");
-  window.addEventListener("beforeinstallprompt", function(e){
-    e.preventDefault();
-    installEvent = e;
-    btnInstall.style.display = "inline-block";
-  });
-  btnInstall.onclick = function(){
-    if (!installEvent){ toast("من قائمة المتصفح اختار: إضافة إلى الشاشة الرئيسية"); return; }
-    installEvent.prompt();
-    installEvent.userChoice.then(function(){ installEvent = null; btnInstall.style.display = "none"; });
-  };
-  window.addEventListener("appinstalled", function(){
-    installEvent = null;
-    btnInstall.style.display = "none";
-    toast("اتثبت على جهازك");
-  });
-
-  if ("serviceWorker" in navigator && location.protocol === "https:"){
-    window.addEventListener("load", function(){
-      navigator.serviceWorker.register("sw.js").catch(function(){});
-    });
-  }
-
   // boot
-  if (!state.key){
+  if (!hasCreds()){
     // welcome card already visible
   } else {
     $("welcome").style.display = "none";
