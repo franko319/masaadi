@@ -211,14 +211,14 @@
 <main id="main">
   <div class="wrap" id="wrap">
     <div class="welcome" id="welcome">
-      <h1>أهلاً بيك، خلينا نظبط المفتاح الأول</h1>
-      <p>التطبيق ده بيشتغل بمفتاح مجاني من جوجل. مفيش دفع، ومفيش كارت. المفتاح بيتخزن على جهازك بس.</p>
-      <div class="steps">
-        <div class="step"><i>1</i><span>افتح <b>aistudio.google.com/apikey</b> من المتصفح بحساب جوجل بتاعك.</span></div>
-        <div class="step"><i>2</i><span>اضغط <b>Create API key</b> وانسخ المفتاح اللي هيظهر (بيبدأ بـ AIza...).</span></div>
-        <div class="step"><i>3</i><span>ارجع هنا، اضغط زر الإعدادات فوق، الصق المفتاح، واضغط حفظ.</span></div>
+      <h1>أهلاً بيك في مساعدي</h1>
+      <p>التطبيق ده بكود دخول. خده من محمد وحطه هنا وابدأ على طول.</p>
+      <div class="field" style="margin:0 0 10px">
+        <input type="text" id="gateCode" placeholder="كود الدخول" autocomplete="off" spellcheck="false" dir="ltr" style="text-align:center; letter-spacing:1px" />
       </div>
-      <button class="cta" id="btnOpenSet">افتح الإعدادات</button>
+      <button class="cta" id="gateGo">دخول</button>
+      <div class="status" id="gateStatus"></div>
+      <p style="margin:14px 0 0; font-size:12px">صاحب التطبيق وعندك مفتاح Gemini؟ <a href="#" id="btnOpenSet" style="color:#8fb4ff">من الإعدادات</a></p>
     </div>
   </div>
 </main>
@@ -237,7 +237,7 @@
       <button class="stop" id="btnStop" style="display:none">وقف</button>
     </div>
   </div>
-  <div class="hint"><span id="verLabel">نسخة 3.2</span> • Enter يرسل • Shift+Enter سطر جديد • أقصى حجم ملف 12 ميجا • <a href="#" id="btnUpdate" style="color:#8fb4ff">تحديث</a></div>
+  <div class="hint"><span id="verLabel">نسخة 3.3</span> • Enter يرسل • Shift+Enter سطر جديد • أقصى حجم ملف 12 ميجا • <a href="#" id="btnUpdate" style="color:#8fb4ff">تحديث</a></div>
 </footer>
 
 <input type="file" id="file" accept=".pdf,.docx,.pptx,.xlsx,.txt,.md,.csv,image/*" hidden />
@@ -549,6 +549,8 @@
 
   function friendlyError(status, payload){
     var msg = (payload && payload.error && payload.error.message) || "";
+    if (status === 401)
+      return ["كود الدخول غلط.", "روح للإعدادات وصلّح كود الدخول، أو خده من محمد تاني."];
     if (status === 400 && /API key not valid/i.test(msg))
       return ["المفتاح غلط أو مش شغال.", "روح للإعدادات واتأكد إنك لصقت المفتاح كامل من aistudio.google.com/apikey"];
     if (status === 403)
@@ -1119,9 +1121,74 @@
     if (f) handleFile(f);
   });
 
+  /* ---------- first run gate ---------- */
+
+  var gateCode = $("gateCode"), gateStatus = $("gateStatus"), gateGo = $("gateGo");
+
+  function gateMsg(kind, text){
+    if (!gateStatus) return;
+    gateStatus.className = "status " + (kind || "");
+    gateStatus.textContent = text || "";
+  }
+
+  function applyCode(code, silent){
+    code = (code || "").trim();
+    if (!code) return false;
+    state.code = code;
+    try { localStorage.setItem("ai_code", code); } catch (e) {}
+    if (!silent) gateMsg("wait", "بجرب الكود...");
+    return true;
+  }
+
+  async function checkCode(code){
+    var res = await fetch(PROXY + "/api/ping", { headers: { "x-app-code": code } });
+    var ok = false;
+    try { var j = await res.json(); ok = !!(res.ok && j && j.ok); } catch (e) {}
+    return { ok: ok, status: res.status };
+  }
+
+  async function gateSubmit(){
+    var c = gateCode ? gateCode.value.trim() : "";
+    if (!c){ gateMsg("bad", "اكتب كود الدخول الأول."); return; }
+    gateMsg("wait", "بجرب الكود...");
+    try {
+      var r = await checkCode(c);
+      if (r.ok){
+        applyCode(c, true);
+        gateMsg("ok", "تمام ✅");
+        var w = $("welcome");
+        if (w) w.style.display = "none";
+        renderChips();
+        toast("أهلاً بيك");
+        try { input.focus(); } catch (e) {}
+      } else if (r.status === 401){
+        gateMsg("bad", "الكود غلط. اتأكد منه من محمد وجرب تاني.");
+      } else {
+        gateMsg("bad", "السيرفر مش راضي (" + r.status + "). جرب تاني بعد شوية.");
+      }
+    } catch (e) {
+      gateMsg("bad", "مفيش اتصال بالسيرفر. اتأكد من النت وجرب تاني.");
+    }
+  }
+
+  if (gateGo) gateGo.onclick = gateSubmit;
+  if (gateCode) gateCode.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); gateSubmit(); } });
+
+  // A link can carry the code: ?code=... or #code=...
+  (function codeFromUrl(){
+    try {
+      var q = new URLSearchParams(location.search).get("code");
+      var h = location.hash && location.hash.indexOf("#code=") === 0 ? location.hash.slice(6) : "";
+      var c = (q || h || "").trim();
+      if (!c) return;
+      applyCode(c, true);
+      try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    } catch (e) {}
+  })();
+
   /* ---------- version + updates ---------- */
 
-  var VERSION = "3.2";
+  var VERSION = "3.3";
   var verLabel = $("verLabel");
   if (verLabel) verLabel.textContent = "نسخة " + VERSION;
 
