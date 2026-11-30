@@ -1,4 +1,4 @@
-const CACHE = "masaadi-v5";
+const CACHE = "masaadi-v6";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (e) => {
@@ -14,6 +14,12 @@ self.addEventListener("activate", (e) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      // Any page still open on an older version gets reloaded into this one.
+      .then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true }))
+      .then((list) => Promise.all(list.map((c) => {
+        try { return c.navigate(c.url).catch(() => {}); } catch (err) { return null; }
+      })))
+      .catch(() => {})
   );
 });
 
