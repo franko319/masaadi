@@ -1,4 +1,4 @@
-const CACHE = "masaadi-v2";
+const CACHE = "masaadi-v3";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (e) => {
