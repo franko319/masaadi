@@ -212,13 +212,9 @@
   <div class="wrap" id="wrap">
     <div class="welcome" id="welcome">
       <h1>أهلاً بيك في مساعدي</h1>
-      <p>التطبيق ده بكود دخول. خده من محمد وحطه هنا وابدأ على طول.</p>
-      <div class="field" style="margin:0 0 10px">
-        <input type="text" id="gateCode" placeholder="كود الدخول" autocomplete="off" spellcheck="false" dir="ltr" style="text-align:center; letter-spacing:1px" />
-      </div>
-      <button class="cta" id="gateGo">دخول</button>
-      <div class="status" id="gateStatus"></div>
-      <p style="margin:14px 0 0; font-size:12px">صاحب التطبيق وعندك مفتاح Gemini؟ <a href="#" id="btnOpenSet" style="color:#8fb4ff">من الإعدادات</a></p>
+      <p>اكتب سؤالك تحت أو ارفع ملف (PDF / Word / PowerPoint) وابدأ. محادثاتك بتتحفظ على جهازك في "محادثاتي".</p>
+      <button class="cta" id="btnStart">ابدأ</button>
+      <p style="margin:14px 0 0; font-size:12px">معاك كود دخول؟ <a href="#" id="btnOpenSet" style="color:#8fb4ff">حطه من الإعدادات</a></p>
     </div>
   </div>
 </main>
@@ -237,7 +233,7 @@
       <button class="stop" id="btnStop" style="display:none">وقف</button>
     </div>
   </div>
-  <div class="hint"><span id="verLabel">نسخة 3.3</span> • Enter يرسل • Shift+Enter سطر جديد • أقصى حجم ملف 12 ميجا • <a href="#" id="btnUpdate" style="color:#8fb4ff">تحديث</a></div>
+  <div class="hint"><span id="verLabel">نسخة 3.4</span> • Enter يرسل • Shift+Enter سطر جديد • أقصى حجم ملف 12 ميجا • <a href="#" id="btnUpdate" style="color:#8fb4ff">تحديث</a></div>
 </footer>
 
 <input type="file" id="file" accept=".pdf,.docx,.pptx,.xlsx,.txt,.md,.csv,image/*" hidden />
@@ -245,11 +241,11 @@
 <div class="modal" id="modal">
   <div class="card">
     <h2>الإعدادات</h2>
-    <p class="sub">لو معاك <b>كود الدخول</b> حطه وخلاص، مش محتاج مفتاح. لو مش معاك، حط مفتاح Gemini بتاعك. الاتنين بيتحفظوا على جهازك بس.</p>
+    <p class="sub">التطبيق شغال من غير أي حاجة. لو معاك <b>كود الدخول</b> حطه عشان تتخطى حدود الاستخدام، أو حط مفتاح Gemini بتاعك. الاتنين بيتحفظوا على جهازك بس.</p>
 
     <div class="field">
-      <label>كود الدخول (النسخة المشتركة)</label>
-      <input type="password" id="codeInput" placeholder="كود الدخول" autocomplete="off" spellcheck="false" />
+      <label>كود الدخول (اختياري)</label>
+      <input type="password" id="codeInput" placeholder="لو معاك كود من صاحب التطبيق" autocomplete="off" spellcheck="false" />
     </div>
 
     <div class="field">
@@ -523,14 +519,20 @@
 
   var PROXY = "https://masaadi-api.frankohack52.workers.dev";
 
-  function proxyOn(){ return !!(state.code && state.code.trim()); }
+  function hasCode(){ return !!(state.code && state.code.trim()); }
 
-  function hasCreds(){ return proxyOn() || !!state.key; }
+  // Use the Worker unless the person brought their own Gemini key.
+  function useProxy(){ return hasCode() || !state.key; }
+
+  function proxyOn(){ return useProxy(); }
+
+  function hasCreds(){ return true; }
 
   function authHeaders(){
-    return proxyOn()
-      ? { "Content-Type": "application/json", "x-app-code": state.code.trim() }
-      : { "Content-Type": "application/json", "x-goog-api-key": state.key };
+    if (!useProxy()) return { "Content-Type": "application/json", "x-goog-api-key": state.key };
+    var h = { "Content-Type": "application/json" };
+    if (hasCode()) h["x-app-code"] = state.code.trim();
+    return h;
   }
 
   function apiUrl(action){
@@ -556,7 +558,7 @@
     if (status === 403)
       return ["المفتاح مش مسموح له يستخدم الموديل ده.", "جرّب تغيّر الموديل من الإعدادات، أو اعمل مفتاح جديد."];
     if (status === 429)
-      return ["وصلت لحد الاستخدام المجاني دلوقتي.", "استنى دقيقة وجرب تاني، أو غيّر الموديل من الإعدادات. الحد بيرجع تاني بعد شوية."];
+      return [msg || "وصلت لحد الاستخدام دلوقتي.", "استنى شوية وجرب تاني. الحد بيرجع لوحده."];
     if (status === 404)
       return ["الموديل ده مش متاح على مفتاحك.", "من الإعدادات اختار Gemini 3.5 Flash-Lite."];
     if (status === 400 && /exceeds the maximum|payload size|too large|size limit/i.test(msg))
@@ -983,17 +985,19 @@
   async function testKey(){
     var k = keyInput.value.trim();
     var c = codeInput ? codeInput.value.trim() : "";
-    if (!k && !c){ testStatus.className = "status bad"; testStatus.textContent = "حط كود الدخول أو المفتاح الأول."; return; }
+    if (!k){ testStatus.className = "status wait"; testStatus.textContent = "بجرب..."; }
     testStatus.className = "status wait";
     testStatus.textContent = "بجرب...";
-    if (c){
+    if (!k){
       try {
-        var pres = await fetch(PROXY + "/api/ping", { headers: { "x-app-code": c } });
+        var ph = {};
+        if (c) ph["x-app-code"] = c;
+        var pres = await fetch(PROXY + "/api/ping", { headers: ph });
         var pj = null;
         try { pj = await pres.json(); } catch (e) {}
         if (pres.ok && pj && pj.ok){
           testStatus.className = "status ok";
-          testStatus.textContent = "كود الدخول شغال ✅";
+          testStatus.textContent = c ? "كود الدخول شغال ✅" : "السيرفر شغال ✅";
         } else if (pres.status === 401){
           testStatus.className = "status bad";
           testStatus.textContent = "كود الدخول غلط. اتأكد منه وجرب تاني.";
@@ -1171,6 +1175,14 @@
     }
   }
 
+  var btnStart = $("btnStart");
+  if (btnStart) btnStart.onclick = function(){
+    var w = $("welcome");
+    if (w) w.style.display = "none";
+    state.started = true;
+    try { input.focus(); } catch (e) {}
+  };
+
   if (gateGo) gateGo.onclick = gateSubmit;
   if (gateCode) gateCode.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); gateSubmit(); } });
 
@@ -1188,7 +1200,7 @@
 
   /* ---------- version + updates ---------- */
 
-  var VERSION = "3.3";
+  var VERSION = "3.4";
   var verLabel = $("verLabel");
   if (verLabel) verLabel.textContent = "نسخة " + VERSION;
 
