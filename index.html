@@ -909,6 +909,29 @@
     renderChips();
   };
 
+  function newChat(){
+    try { if (state.controller) state.controller.abort(); } catch (e) {}
+    state.controller = null;
+    setBusy(false);
+    state.history = [];
+    state.pending = null;
+    state.started = false;
+    if (pendingEl) pendingEl.classList.remove("on");
+    if (pendName) pendName.textContent = "";
+    wrap.innerHTML = "";
+    var w = document.createElement("div");
+    w.className = "welcome";
+    w.id = "welcome";
+    w.innerHTML = '<h1>محادثة جديدة</h1><p>ارفع ملف أو اكتب سؤالك وابدأ. كل حاجة بتبدأ من الأول.</p>';
+    wrap.appendChild(w);
+    input.value = "";
+    renderChips();
+    try { input.focus(); } catch (e) {}
+    toast("محادثة جديدة");
+  }
+
+  $("btnNew").onclick = newChat;
+
   btnAttach.onclick = function(){ $("file").click(); };
   $("file").onchange = function(e){
     var f = e.target.files && e.target.files[0];
