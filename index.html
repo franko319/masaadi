@@ -328,6 +328,8 @@
     "- بعد الملفات اكتب سطرين: إزاي يشغله، وإيه اللي عمله. وقول بصراحة لو حاجة محتاجة تثبيت (مثلا Python).",
     "- متقولش إنك جربت الكود، إنت مبتشغلوش. راجع منطقه بنفسك قبل ما تسلّم.",
     "- لو المطلوب كبير جدًا، سلّم نسخة صغيرة كاملة شغالة وقول إيه اللي ممكن يتضاف بعدين.",
+    "التصميم: لو طلب بوستر أو لوجو أو بوست سوشيال أو غلاف أو شهادة أو أي تصميم: اكتب ملف SVG كامل في [[FILE name=\"poster.svg\"]] (بيتحول لـ PNG و PDF تلقائي). استخدم viewBox مناسب (بوست مربع 1080x1080، ستوري 1080x1920، بوستر 1200x1700، لوجو 512x512)، ألوان متناسقة وتدرجات، أشكال ونصوص كبيرة وواضحة، font-family=\"Cairo, Tahoma, Arial, sans-serif\"، والنص العربي بـ direction=\"rtl\" و text-anchor=\"middle\" في النص. متستخدمش صور خارجية ولا خطوط من النت. التصميم وحده من غير شرح طويل.",
+    "- اللعبة أو التطبيق لازم يشتغل على الموبايل كمان: ضيف أزرار لمس أو سوايب، وخلي الحجم يناسب الشاشة (meta viewport).",
     "- لو الطلب ناقص معلومة مهمة، اسأل سؤال واحد قصير قبل ما تكمّل."
   ].join("\n");
 
@@ -920,19 +922,27 @@
     var ext = fileExt(f.name);
     var base = baseName(f.name);
     var fmts = [ext];
-    if (ext === "docx") fmts.push("pdf");
+    var labels = {};
+    if (ext === "svg"){ fmts = ["svgpng", "svgpdf", "svg"]; labels = { svgpng: "PNG", svgpdf: "PDF", svg: "SVG" }; }
+    else if (ext === "docx") fmts.push("pdf");
     else if (ext === "pdf") fmts.push("docx");
     card.innerHTML = "";
     var t = document.createElement("div");
     t.className = "ftitle";
     t.textContent = "📄 " + base + "." + ext;
     card.appendChild(t);
+    if (ext === "svg" && /<svg/i.test(f.body)){
+      var pv = document.createElement("img");
+      pv.style.cssText = "max-width:100%;max-height:360px;display:block;margin:0 auto 10px;border-radius:8px;background:#fff";
+      pv.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(f.body);
+      card.appendChild(pv);
+    }
     var row = document.createElement("div");
     row.className = "frow";
     fmts.forEach(function(fm, idx){
       var b = document.createElement("button");
       b.className = "fbtn" + (idx ? " alt" : "");
-      var label = fm === "docx" ? "Word" : fm === "pdf" ? "PDF" : fm.toUpperCase();
+      var label = labels[fm] || (fm === "docx" ? "Word" : fm === "pdf" ? "PDF" : fm.toUpperCase());
       b.textContent = "⬇ تنزيل " + label;
       b.onclick = function(){
         b.disabled = true; var old = b.textContent; b.textContent = "بجهّز…";
@@ -993,6 +1003,9 @@
 
   async function buildFile(body, ext){
     var enc = new TextEncoder();
+    if (ext === "svgpng") return { ext: "png", mime: "image/png", bytes: await svgToPng(body) };
+    if (ext === "svgpdf") return { ext: "pdf", mime: MIMES.pdf, bytes: await svgToPdf(body) };
+    if (ext === "svg") return { ext: ext, mime: "image/svg+xml;charset=utf-8", bytes: enc.encode(body) };
     if (ext === "docx") return { ext: ext, mime: MIMES.docx, bytes: makeDocx(parseMd(body)) };
     if (ext === "pdf") return { ext: ext, mime: MIMES.pdf, bytes: await makePdf(parseMd(body)) };
     if (ext === "csv") return { ext: ext, mime: MIMES.csv + ";charset=utf-8", bytes: enc.encode("\uFEFF" + body) };
@@ -1224,7 +1237,11 @@
       var blob = await new Promise(function(res){ pages[i].toBlob(res, "image/jpeg", 0.92); });
       jpgs.push(new Uint8Array(await blob.arrayBuffer()));
     }
-    var parts = [], len = 0, offs = [];
+    return pdfFromJpegs(jpgs, W, H, 595, 842);
+  }
+
+  function pdfFromJpegs(jpgs, W, H, PW, PH){
+    var parts = [], len = 0, offs = [], i;
     function put(x){ var u = typeof x === "string" ? latin(x) : x; parts.push(u); len += u.length; }
     function latin(s){ var u = new Uint8Array(s.length); for (var k = 0; k < s.length; k++) u[k] = s.charCodeAt(k) & 255; return u; }
     function obj(n, fn){ offs[n] = len; put(n + " 0 obj\n"); fn(); put("\nendobj\n"); }
@@ -1240,9 +1257,9 @@
           put("<< /Type /XObject /Subtype /Image /Width " + W + " /Height " + H + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpgs[i].length + " >>\nstream\n");
           put(jpgs[i]); put("\nendstream");
         });
-        var cs = "q 595 0 0 842 0 0 cm /Im0 Do Q";
+        var cs = "q " + PW + " 0 0 " + PH + " 0 0 cm /Im0 Do Q";
         obj(ct, function(){ put("<< /Length " + cs.length + " >>\nstream\n" + cs + "\nendstream"); });
-        obj(pg, function(){ put("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 " + im + " 0 R >> >> /Contents " + ct + " 0 R >>"); });
+        obj(pg, function(){ put("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PW + " " + PH + "] /Resources << /XObject << /Im0 " + im + " 0 R >> >> /Contents " + ct + " 0 R >>"); });
       })(i);
     }
     var total = 3 + np * 3, xo = len;
@@ -1252,6 +1269,49 @@
     var out = new Uint8Array(len), p = 0;
     parts.forEach(function(a){ out.set(a, p); p += a.length; });
     return out;
+  }
+
+  /* ----- SVG designs -> PNG / PDF ----- */
+  function svgSize(svg){
+    var w = 0, h = 0, m;
+    if ((m = /viewBox\s*=\s*"([\d.\s,-]+)"/.exec(svg))){
+      var v = m[1].trim().split(/[\s,]+/).map(Number); w = v[2]; h = v[3];
+    }
+    if (!(w > 0 && h > 0)){
+      var mw = /<svg[^>]*\swidth\s*=\s*"([\d.]+)/.exec(svg), mh = /<svg[^>]*\sheight\s*=\s*"([\d.]+)/.exec(svg);
+      w = mw ? +mw[1] : 1080; h = mh ? +mh[1] : 1080;
+    }
+    return { w: w, h: h };
+  }
+  function svgToCanvas(svg, maxSide, bg){
+    var sz = svgSize(svg), k = maxSide / Math.max(sz.w, sz.h);
+    var W = Math.round(sz.w * k), H = Math.round(sz.h * k);
+    var src = svg;
+    if (!/<svg[^>]*xmlns=/.test(src)) src = src.replace(/<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+    src = src.replace(/<svg([^>]*?)\swidth="[^"]*"/, "<svg$1").replace(/<svg([^>]*?)\sheight="[^"]*"/, "<svg$1");
+    src = src.replace(/<svg/, '<svg width="' + W + '" height="' + H + '"');
+    return new Promise(function(res, rej){
+      var img = new Image();
+      img.onload = function(){
+        var c = document.createElement("canvas"); c.width = W; c.height = H;
+        var g = c.getContext("2d");
+        if (bg){ g.fillStyle = bg; g.fillRect(0, 0, W, H); }
+        g.drawImage(img, 0, 0, W, H); res(c);
+      };
+      img.onerror = function(){ rej(new Error("svg")); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(src);
+    });
+  }
+  async function svgToPng(svg){
+    var c = await svgToCanvas(svg, 2048, null);
+    var blob = await new Promise(function(res){ c.toBlob(res, "image/png"); });
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+  async function svgToPdf(svg){
+    var c = await svgToCanvas(svg, 2000, "#ffffff");
+    var blob = await new Promise(function(res){ c.toBlob(res, "image/jpeg", 0.93); });
+    var sz = svgSize(svg), k = 800 / Math.max(sz.w, sz.h);
+    return pdfFromJpegs([new Uint8Array(await blob.arrayBuffer())], c.width, c.height, Math.round(sz.w * k), Math.round(sz.h * k));
   }
 
   window.MasaadiFiles = { buildFile: buildFile, splitFiles: splitFiles, renderBot: renderBot };
