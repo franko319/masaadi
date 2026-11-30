@@ -212,6 +212,7 @@
   </div>
   <div class="spacer"></div>
   <button class="iconbtn" id="btnNew" title="محادثة جديدة">جديد</button>
+  <button class="iconbtn" id="btnVid" title="مونتاج فيديو" onclick="window.MasaadiVideo&&window.MasaadiVideo.open()">🎬</button>
   <button class="iconbtn" id="btnChats" title="محادثاتي"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <button class="iconbtn" id="btnSet" title="الإعدادات"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
@@ -241,7 +242,7 @@
       <button class="stop" id="btnStop" style="display:none">وقف</button>
     </div>
   </div>
-  <div class="hint"><span id="verLabel">نسخة 3.5</span> • Enter يرسل • Shift+Enter سطر جديد • أقصى حجم ملف 12 ميجا • <a href="#" id="btnUpdate" style="color:#8fb4ff">تحديث</a></div>
+  <div class="hint"><span id="verLabel">نسخة 3.6</span> • Enter يرسل • Shift+Enter سطر جديد • أقصى حجم ملف 12 ميجا • <a href="#" id="btnUpdate" style="color:#8fb4ff">تحديث</a></div>
 </footer>
 
 <input type="file" id="file" accept=".pdf,.docx,.pptx,.xlsx,.txt,.md,.csv,image/*" hidden />
@@ -1314,6 +1315,7 @@
     return pdfFromJpegs([new Uint8Array(await blob.arrayBuffer())], c.width, c.height, Math.round(sz.w * k), Math.round(sz.h * k));
   }
 
+  window.MasaadiDeliver = deliver;
   window.MasaadiFiles = { buildFile: buildFile, splitFiles: splitFiles, renderBot: renderBot };
 
   /* ---------- saved chats ---------- */
@@ -1684,7 +1686,7 @@
 
   /* ---------- version + updates ---------- */
 
-  var VERSION = "3.5";
+  var VERSION = "3.6";
   var verLabel = $("verLabel");
   if (verLabel) verLabel.textContent = "نسخة " + VERSION;
 
@@ -1741,6 +1743,184 @@
   }
   renderChips();
 })();
+</script>
+<script>
+/* Video editor (ffmpeg.wasm, runs on the phone) */
+(function(){
+  "use strict";
+  var CORE = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/";
+  var ff = null, loading = null;
+  var $ = function(id){ return document.getElementById(id); };
+  var files = [];
+
+  async function blobURL(url, type){
+    var r = await fetch(url); if (!r.ok) throw new Error("download " + r.status);
+    var total = +r.headers.get("content-length") || 0, got = 0, chunks = [];
+    var rd = r.body.getReader();
+    for (;;){
+      var x = await rd.read(); if (x.done) break;
+      chunks.push(x.value); got += x.value.length;
+      if (total) status("بحمّل أداة المونتاج لأول مرة… " + Math.round(got / total * 100) + "%");
+    }
+    return URL.createObjectURL(new Blob(chunks, { type: type }));
+  }
+  function status(t){ var s = $("vidStatus"); if (s) s.textContent = t; }
+
+  async function getFF(){
+    if (ff) return ff;
+    if (loading) return loading;
+    loading = (async function(){
+      var mod = await import("./vendor/index.js");
+      var f = new mod.FFmpeg();
+      f.on("progress", function(e){ if (e && e.progress >= 0 && e.progress <= 1) status("بشتغل… " + Math.round(e.progress * 100) + "%"); });
+      status("بحمّل أداة المونتاج لأول مرة (حوالي 30 ميجا)…");
+      var coreURL = await blobURL(CORE + "ffmpeg-core.js", "text/javascript");
+      var wasmURL = await blobURL(CORE + "ffmpeg-core.wasm", "application/wasm");
+      await f.load({ coreURL: coreURL, wasmURL: wasmURL });
+      ff = f; return f;
+    })();
+    try { return await loading; } finally { loading = null; }
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function openPanel(){
+    if ($("vidPanel")) { $("vidPanel").style.display = "flex"; return; }
+    var p = document.createElement("div");
+    p.id = "vidPanel";
+    p.style.cssText = "position:fixed;inset:0;z-index:90;background:#0b0f14;color:#e9eff8;display:flex;flex-direction:column;font-family:inherit;direction:rtl";
+    p.innerHTML =
+      '<div style="padding:12px 14px;background:#121822;display:flex;align-items:center;gap:10px"><b style="flex:1">🎬 مونتاج فيديو</b><button class="fbtn alt" id="vidClose">✕ إغلاق</button></div>' +
+      '<div style="padding:14px;overflow:auto;flex:1">' +
+      '<p style="color:#93a3b9;margin:0 0 10px;font-size:13px">الفيديو بيتعالج على موبايلك ومش بيترفع لأي مكان. الأفضل فيديوهات قصيرة (أقل من دقيقتين) وحجم أقل من 150 ميجا.</p>' +
+      '<label class="fbtn" style="display:inline-block">📁 اختار فيديو (أو أكتر للدمج)<input id="vidFiles" type="file" accept="video/*,audio/*" multiple style="display:none"></label>' +
+      '<div id="vidNames" style="margin:8px 0;color:#93a3b9;font-size:13px;word-break:break-all"></div>' +
+      '<select id="vidOp" style="width:100%;padding:10px;border-radius:10px;background:#182131;color:#e9eff8;border:1px solid #24303f;font-family:inherit;font-size:15px;margin:6px 0">' +
+      '<option value="trim">قص (من ثانية لثانية)</option><option value="merge">دمج فيديوهات</option><option value="subs">ترجمة / كتابة على الفيديو</option>' +
+      '<option value="mute">كتم الصوت</option><option value="audio">استخراج الصوت فقط</option><option value="speed">تغيير السرعة</option>' +
+      '<option value="compress">تصغير الحجم / الدقة</option><option value="portrait">تحويل لطولي 9:16 (ستوري/ريلز)</option></select>' +
+      '<div id="vidOpts" style="margin:6px 0"></div>' +
+      '<button class="fbtn" id="vidGo" style="width:100%;margin-top:8px">ابدأ</button>' +
+      '<div id="vidStatus" style="margin:12px 0;color:#8fb4ff;font-size:14px"></div>' +
+      '<div id="vidOut"></div></div>';
+    document.body.appendChild(p);
+    $("vidClose").onclick = function(){ p.style.display = "none"; };
+    $("vidFiles").onchange = function(e){ files = [].slice.call(e.target.files); $("vidNames").textContent = files.map(function(f){ return f.name + " (" + (f.size / 1048576).toFixed(1) + " MB)"; }).join(" • "); };
+    $("vidOp").onchange = renderOpts; renderOpts();
+    $("vidGo").onclick = run;
+  }
+
+  var inp = 'style="width:100%;padding:10px;border-radius:10px;background:#182131;color:#e9eff8;border:1px solid #24303f;font-family:inherit;font-size:15px;margin:4px 0;box-sizing:border-box"';
+  function renderOpts(){
+    var op = $("vidOp").value, h = "";
+    if (op === "trim") h = '<label>البداية (ثواني)</label><input id="o1" type="number" min="0" step="0.1" value="0" ' + inp + '><label>النهاية (ثواني)</label><input id="o2" type="number" min="0" step="0.1" value="10" ' + inp + '><label><input type="checkbox" id="o3"> قص دقيق (أبطأ)</label>';
+    else if (op === "subs") h = '<label>اكتب كل سطر كده: بداية-نهاية نص (بالثواني). مثال:</label><div style="color:#93a3b9;direction:ltr;text-align:left;font-size:13px">0-3 أهلاً بيكم<br>3-6.5 الدرس الأول</div><textarea id="o1" rows="6" ' + inp + '></textarea><label>مكان الكتابة</label><select id="o2" ' + inp + '><option value="bottom">تحت</option><option value="middle">في النص</option><option value="top">فوق</option></select>';
+    else if (op === "speed") h = '<label>السرعة</label><select id="o1" ' + inp + '><option value="0.5">0.5x (أبطأ)</option><option value="1.5">1.5x</option><option value="2" selected>2x</option><option value="3">3x</option></select>';
+    else if (op === "compress") h = '<label>الدقة</label><select id="o1" ' + inp + '><option value="360">360p (أصغر حجم)</option><option value="480" selected>480p</option><option value="720">720p</option></select>';
+    $("vidOpts").innerHTML = h;
+  }
+
+  function wrapText(g, text, maxW){
+    var words = text.split(/\s+/), lines = [], cur = "";
+    words.forEach(function(w){ var t = cur ? cur + " " + w : w; if (cur && g.measureText(t).width > maxW){ lines.push(cur); cur = w; } else cur = t; });
+    if (cur) lines.push(cur); return lines;
+  }
+  function subPng(text, W, H, pos){
+    var c = document.createElement("canvas"); c.width = W; c.height = H;
+    var g = c.getContext("2d"), size = Math.round(Math.min(W, H) * 0.055);
+    g.font = "bold " + size + 'px "Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif';
+    var rtl = /[\u0590-\u08FF]/.test(text);
+    g.direction = rtl ? "rtl" : "ltr"; g.textAlign = "center";
+    var lines = wrapText(g, text, W * 0.86), lh = size * 1.35, bh = lines.length * lh + size * 0.6;
+    var y0 = pos === "top" ? H * 0.08 : pos === "middle" ? (H - bh) / 2 : H * 0.9 - bh;
+    g.fillStyle = "rgba(0,0,0,0.55)"; g.fillRect(W * 0.04, y0, W * 0.92, bh);
+    g.fillStyle = "#fff"; lines.forEach(function(l, i){ g.fillText(l, W / 2, y0 + size * 0.3 + (i + 1) * lh - lh * 0.25); });
+    return new Promise(function(res){ c.toBlob(function(b){ b.arrayBuffer().then(function(a){ res(new Uint8Array(a)); }); }, "image/png"); });
+  }
+  function probe(file){
+    return new Promise(function(res){
+      var v = document.createElement("video"); v.preload = "metadata"; v.muted = true;
+      v.onloadedmetadata = function(){ res({ w: v.videoWidth, h: v.videoHeight, d: v.duration }); URL.revokeObjectURL(v.src); };
+      v.onerror = function(){ res({ w: 0, h: 0, d: 0 }); };
+      v.src = URL.createObjectURL(file);
+    });
+  }
+  function ext(n){ var m = /\.([A-Za-z0-9]{2,4})$/.exec(n); return m ? m[1].toLowerCase() : "mp4"; }
+
+  async function run(){
+    var op = $("vidOp").value, go = $("vidGo");
+    if (!files.length){ status("اختار فيديو الأول."); return; }
+    if (op === "merge" && files.length < 2){ status("الدمج محتاج فيديوهين أو أكتر."); return; }
+    go.disabled = true; $("vidOut").innerHTML = ""; status("جاري التجهيز…");
+    try {
+      var f = await getFF(), fs = files[0], inName = "in0." + ext(fs.name), outName = "out.mp4", args = [], mime = "video/mp4";
+      var enc = ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k"];
+      for (var i = 0; i < files.length; i++) await f.writeFile("in" + i + "." + ext(files[i].name), new Uint8Array(await files[i].arrayBuffer()));
+      if (op === "trim"){
+        var s = $("o1").value || "0", e = $("o2").value || "10";
+        args = $("o3").checked ? ["-ss", s, "-to", e, "-i", inName].concat(enc, [outName]) : ["-ss", s, "-to", e, "-i", inName, "-c", "copy", "-avoid_negative_ts", "make_zero", outName];
+      } else if (op === "mute"){
+        args = ["-i", inName, "-an", "-c:v", "copy", outName];
+      } else if (op === "audio"){
+        outName = "out.m4a"; mime = "audio/mp4"; args = ["-i", inName, "-vn", "-c:a", "aac", "-b:a", "160k", outName];
+      } else if (op === "speed"){
+        var k = parseFloat($("o1").value), at = [];
+        var ak = k; while (ak > 2){ at.push("atempo=2"); ak /= 2; } at.push("atempo=" + ak);
+        args = ["-i", inName, "-filter_complex", "[0:v]setpts=PTS/" + k + "[v];[0:a]" + at.join(",") + "[a]", "-map", "[v]", "-map", "[a]"].concat(enc, [outName]);
+        var pr = await probe(fs); if (!pr.d) args = ["-i", inName, "-vf", "setpts=PTS/" + k, "-an"].concat(enc.slice(0, 8), [outName]);
+      } else if (op === "compress"){
+        var hh = $("o1").value;
+        args = ["-i", inName, "-vf", "scale=-2:" + hh].concat(enc.slice(0, 2), ["-preset", "ultrafast", "-crf", "30", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", outName]);
+      } else if (op === "portrait"){
+        args = ["-i", inName, "-vf", "split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=30:5[bg];[b]scale=1080:1920:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2", "-r", "30"].concat(enc, [outName]);
+      } else if (op === "merge"){
+        var ins = [], fl = "", n = files.length;
+        for (var j = 0; j < n; j++){ ins.push("-i", "in" + j + "." + ext(files[j].name)); fl += "[" + j + ":v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[v" + j + "];"; }
+        var hasA = true;
+        for (var q = 0; q < n; q++){ var pp = await probe(files[q]); if (!pp.d) hasA = false; }
+        var cat = "";
+        for (var z = 0; z < n; z++){ cat += "[v" + z + "]" + (hasA ? "[" + z + ":a]" : ""); }
+        fl += cat + "concat=n=" + n + ":v=1:a=" + (hasA ? 1 : 0) + "[v]" + (hasA ? "[a]" : "");
+        args = ins.concat(["-filter_complex", fl, "-map", "[v]"], hasA ? ["-map", "[a]"] : [], enc, [outName]);
+      } else if (op === "subs"){
+        var lines = $("o1").value.split("\n").map(function(l){ return /^\s*([\d.]+)\s*[-–]\s*([\d.]+)\s+(.+)$/.exec(l); }).filter(Boolean);
+        if (!lines.length){ status("اكتب السطور بالشكل: 0-3 النص"); go.disabled = false; return; }
+        var pi = await probe(fs); var W = pi.w || 720, H = pi.h || 1280;
+        if (W > 1280){ H = Math.round(H * 1280 / W); W = 1280; }
+        W -= W % 2; H -= H % 2;
+        var ins2 = ["-i", inName], fl2 = "[0:v]scale=" + W + ":" + H + "[b0];";
+        for (var m = 0; m < lines.length; m++){
+          await f.writeFile("s" + m + ".png", await subPng(lines[m][3], W, H, $("o2").value));
+          ins2.push("-i", "s" + m + ".png");
+          fl2 += "[b" + m + "][" + (m + 1) + ":v]overlay=0:0:enable='between(t," + lines[m][1] + "," + lines[m][2] + ")'[b" + (m + 1) + "];";
+        }
+        fl2 = fl2.replace(/;$/, "");
+        args = ins2.concat(["-filter_complex", fl2, "-map", "[b" + lines.length + "]", "-map", "0:a?"], enc, [outName]);
+      }
+      status("بشتغل…");
+      var code = await f.exec(args);
+      if (code !== 0) throw new Error("ffmpeg " + code);
+      var data = await f.readFile(outName);
+      var blob = new Blob([data.buffer], { type: mime });
+      var url = URL.createObjectURL(blob);
+      var nm = "montage-" + Date.now().toString(36) + "." + outName.split(".").pop();
+      $("vidOut").innerHTML = (mime === "video/mp4" ? '<video controls playsinline style="width:100%;max-height:50vh;border-radius:10px;background:#000" src="' + url + '"></video>' : '<audio controls style="width:100%" src="' + url + '"></audio>') +
+        '<div style="margin-top:8px;color:#93a3b9;font-size:13px">الحجم: ' + (data.length / 1048576).toFixed(1) + ' ميجا</div><button class="fbtn" id="vidDl" style="margin-top:8px">⬇ تنزيل</button>';
+      $("vidDl").onclick = function(){ window.MasaadiDeliver(nm, mime, data); };
+      window.__lastVideoBytes = data.length;
+      status("خلص ✅");
+      try { for (var d = 0; d < files.length; d++) await f.deleteFile("in" + d + "." + ext(files[d].name)); await f.deleteFile(outName); } catch (x) {}
+    } catch (err) {
+      status("حصلت مشكلة: " + (err && err.message ? err.message : err) + ". جرب فيديو أصغر أو عملية تانية.");
+      window.__lastVideoError = String(err && err.stack || err);
+      ff = null;
+    }
+    go.disabled = false;
+  }
+
+  window.MasaadiVideo = { open: openPanel };
+})();
+
 </script>
 </body>
 </html>
