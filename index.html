@@ -220,7 +220,7 @@
 <main id="main">
   <div class="wrap" id="wrap">
     <div class="welcome" id="welcome">
-      <h1>أهلاً بيك في مساعدي</h1>
+      <h1 id="welcomeH">أهلاً بيك في مساعدي</h1>
       <p>اكتب سؤالك تحت أو ارفع ملف (PDF / Word / PowerPoint) وابدأ. محادثاتك بتتحفظ على جهازك في "محادثاتي".</p>
       <button class="cta" id="btnStart">ابدأ</button>
       <p style="margin:14px 0 0; font-size:12px">معاك كود دخول؟ <a href="#" id="btnOpenSet" style="color:#8fb4ff">حطه من الإعدادات</a></p>
@@ -242,7 +242,7 @@
       <button class="stop" id="btnStop" style="display:none">وقف</button>
     </div>
   </div>
-  <div class="hint"><span id="verLabel">نسخة 3.6</span> • Enter يرسل • Shift+Enter سطر جديد • أقصى حجم ملف 12 ميجا • <a href="#" id="btnUpdate" style="color:#8fb4ff">تحديث</a></div>
+  <div class="hint"><span id="verLabel">نسخة 3.7</span> • Enter يرسل • Shift+Enter سطر جديد • أقصى حجم ملف 12 ميجا • <a href="#" id="btnUpdate" style="color:#8fb4ff">تحديث</a></div>
 </footer>
 
 <input type="file" id="file" accept=".pdf,.docx,.pptx,.xlsx,.txt,.md,.csv,image/*" hidden />
@@ -297,6 +297,17 @@
   </div>
 </div>
 
+<div id="nameBox" style="display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:20px">
+  <div style="background:#16202e;color:#e8eef7;border-radius:16px;padding:20px;max-width:340px;width:100%;text-align:center;direction:rtl">
+    <h2 style="margin:0 0 8px;font-size:18px">اسمك إيه؟</h2>
+    <p style="margin:0 0 12px;font-size:13px;color:#93a3b9;line-height:1.7">عشان أناديك بيه. بيتحفظ على جهازك بس.</p>
+    <input id="nameInput" maxlength="30" placeholder="اكتب اسمك" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #2c3b50;background:#0f1722;color:#fff;font-size:16px;text-align:center">
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button id="nameSave" class="cta" style="flex:1">حفظ</button>
+      <button id="nameSkip" style="flex:1;border:1px solid #2c3b50;background:transparent;color:#93a3b9;border-radius:10px;padding:10px">تخطي</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -309,9 +320,10 @@
     { id:"gemini-3.1-flash-lite", name:"Gemini 3.1 Flash-Lite — بديل" }
   ];
 
-  var SYS = [
+  function getName(){ try { return (localStorage.getItem("ai_name")||"").trim(); } catch(e){ return ""; } }
+  var SYS_BASE = [
     "أنت \"مساعدي\"، مساعد ذكي بيتكلم مصري بسيط ومحترم.",
-    "بتساعد الطالب محمد في المذاكرة والشغل: تلخيص ملفات، شرح، أسئلة امتحان، فلاش كاردز، إيميلات، ملخصات اجتماعات، ترجمة.",
+    "بتساعد المستخدم في المذاكرة والشغل: تلخيص ملفات، شرح، أسئلة امتحان، فلاش كاردز، إيميلات، ملخصات اجتماعات، ترجمة.",
     "قواعد:",
     "- رد بالعربي المصري البسيط، إلا لو المستخدم كتب بإنجليزي أو طلب ترجمة.",
     "- خلي الردود مرتبة ومختصرة. استخدم عناوين صغيرة ونقط، ومش حشو.",
@@ -333,6 +345,11 @@
     "- اللعبة أو التطبيق لازم يشتغل على الموبايل كمان: ضيف أزرار لمس أو سوايب، وخلي الحجم يناسب الشاشة (meta viewport).",
     "- لو الطلب ناقص معلومة مهمة، اسأل سؤال واحد قصير قبل ما تكمّل."
   ].join("\n");
+  function sysText(){
+    var n = getName();
+    var extra = n ? ("\nاسم المستخدم: " + n + ". ناديه باسمه بشكل طبيعي ومن غير تكرار.") : "\nالمستخدم لسه ماقالش اسمه، فناديه بشكل عام ومحايد ومتفترضش اسم.";
+    return SYS_BASE + extra;
+  }
 
   var $ = function(id){ return document.getElementById(id); };
   var wrap = $("wrap"), main = $("main"), input = $("input"), chipsEl = $("chips");
@@ -435,7 +452,7 @@
       btn.style.cssText = "margin-top:8px;background:none;border:0;color:#ff9ba1;font-family:inherit;font-size:11.5px;cursor:pointer;padding:0;text-decoration:underline";
       btn.onclick = function(){
         var txt = title + " | " + (detail || "") + " | " + tech;
-        navigator.clipboard.writeText(txt).then(function(){ toast("اتنسخ، ابعته لمحمد"); },
+        navigator.clipboard.writeText(txt).then(function(){ toast("اتنسخ"); },
           function(){ toast("مقدرتش أنسخ"); });
       };
       bubbleEl.appendChild(btn);
@@ -566,7 +583,7 @@
   function requestBody(history){
     return JSON.stringify({
       contents: history,
-      systemInstruction: { parts: [ { text: SYS } ] },
+      systemInstruction: { parts: [ { text: sysText() } ] },
       generationConfig: { temperature: 0.7 }
     });
   }
@@ -574,7 +591,7 @@
   function friendlyError(status, payload){
     var msg = (payload && payload.error && payload.error.message) || "";
     if (status === 401)
-      return ["كود الدخول غلط.", "روح للإعدادات وصلّح كود الدخول، أو خده من محمد تاني."];
+      return ["كود الدخول غلط.", "روح للإعدادات وصلّح كود الدخول، أو خده من صاحب التطبيق تاني."];
     if (status === 400 && /API key not valid/i.test(msg))
       return ["المفتاح غلط أو مش شغال.", "روح للإعدادات واتأكد إنك لصقت المفتاح كامل من aistudio.google.com/apikey"];
     if (status === 403)
@@ -705,7 +722,7 @@
     if (maxTokens) gen.maxOutputTokens = maxTokens;
     var body = JSON.stringify({
       contents: history,
-      systemInstruction: { parts: [ { text: SYS } ] },
+      systemInstruction: { parts: [ { text: sysText() } ] },
       generationConfig: gen
     });
     var res = await fetch(apiUrl("generateContent"), {
@@ -1650,10 +1667,10 @@
         var w = $("welcome");
         if (w) w.style.display = "none";
         renderChips();
-        toast("أهلاً بيك");
+        toast(getName() ? "أهلاً بيك يا " + getName() : "أهلاً بيك");
         try { input.focus(); } catch (e) {}
       } else if (r.status === 401){
-        gateMsg("bad", "الكود غلط. اتأكد منه من محمد وجرب تاني.");
+        gateMsg("bad", "الكود غلط. اتأكد منه من صاحب التطبيق وجرب تاني.");
       } else {
         gateMsg("bad", "السيرفر مش راضي (" + r.status + "). جرب تاني بعد شوية.");
       }
@@ -1687,7 +1704,7 @@
 
   /* ---------- version + updates ---------- */
 
-  var VERSION = "3.6";
+  var VERSION = "3.7";
   var verLabel = $("verLabel");
   if (verLabel) verLabel.textContent = "نسخة " + VERSION;
 
@@ -1724,6 +1741,38 @@
       .then(function(reg){ try { reg.update(); } catch (e) {} })
       .catch(function(){});
   }
+
+  // user name (per device)
+  function applyName(){
+    var n = getName();
+    var h = $("welcomeH");
+    if (h) h.textContent = n ? "أهلاً بيك يا " + n + " في مساعدي" : "أهلاً بيك في مساعدي";
+  }
+  function askName(){
+    var nb = $("nameBox"); if (!nb) return;
+    nb.style.display = "flex";
+    var ni = $("nameInput"); if (ni){ ni.value = getName(); try { ni.focus(); } catch (e) {} }
+  }
+  function closeName(save){
+    var ni = $("nameInput");
+    try {
+      if (save && ni && ni.value.trim()) localStorage.setItem("ai_name", ni.value.trim().slice(0, 30));
+      localStorage.setItem("ai_name_asked", "1");
+    } catch (e) {}
+    $("nameBox").style.display = "none";
+    applyName();
+    if (save && getName()) toast("أهلاً بيك يا " + getName());
+  }
+  $("nameSave").onclick = function(){ closeName(true); };
+  $("nameSkip").onclick = function(){ closeName(false); };
+  $("nameInput").addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); closeName(true); } });
+  applyName();
+  var lc = document.createElement("a");
+  lc.href = "#"; lc.textContent = "غيّر اسمك";
+  lc.style.cssText = "color:#8fb4ff;font-size:12px;display:block;margin-top:6px";
+  lc.onclick = function(e){ e.preventDefault(); askName(); };
+  var wp = $("welcome"); if (wp) wp.appendChild(lc);
+  try { if (!getName() && !localStorage.getItem("ai_name_asked")) askName(); } catch (e) {}
 
   // boot
   try {
